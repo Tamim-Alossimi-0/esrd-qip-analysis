@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Who Gets Readmitted? — ESRD Dialysis Quality Analysis</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+      line-height: 1.7;
+    }
+    h1 { font-size: 2rem; margin-bottom: 6px; }
+    h2 { font-size: 1.4rem; margin-top: 40px; margin-bottom: 10px; }
+    p  { margin-bottom: 14px; }
+    .meta { color: #777; font-size: 0.9rem; margin-bottom: 30px; }
+    hr { border: none; border-top: 1px solid #ddd; margin: 36px 0; }
+    img {
+      max-width: 100%;
+      display: block;
+      margin: 20px auto;
+    }
+    .caption {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #777;
+      margin-top: -10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Who Gets Readmitted? Predicting Dialysis Quality Across America</h1>
+  <p class="meta">
+    By Tamim Alossimi &nbsp;·&nbsp; April 2026 &nbsp;·&nbsp;
+    Data: <a href="https://data.cms.gov/provider-data/dataset/srr">CMS ESRD QIP PY 2026</a>
+  </p>
+
+  <p>
+    Nearly 800,000 Americans live with End-Stage Renal Disease (ESRD) — kidney failure
+    that requires dialysis three times a week to survive. When a dialysis patient ends up
+    back in the hospital unexpectedly, it signals a breakdown in care. The Centers for
+    Medicare and Medicaid Services (CMS) measures this using the
+    <strong>Standardized Readmission Ratio (SRR)</strong> — a score that compares each
+    facility's actual readmission rate to what would be expected based on its patients.
+  </p>
+  <p>
+    I analyzed <strong>7,558 dialysis facilities</strong> across the US to answer four questions:
+    what drives the score, what geographic patterns exist, how accurate is a machine learning
+    model, and what happens when a struggling facility improves?
+  </p>
+
+  <hr>
+
+  <h2>1. What Are the Most Important Features?</h2>
+  <p>
+    Each facility receives a quality score from 0 to 10. A score of 5 or above means the
+    facility performs at or above the national average; falling below 5 puts it at risk of
+    a Medicare payment penalty. The national mean is <strong>4.52 out of 10</strong>, and
+    nearly half of all facilities (46%) score below that threshold.
+  </p>
+
+  <img src="images/plot1_score_distribution.png" alt="Distribution of SRR scores" />
+  <p class="caption">Figure 1 — Distribution of SRR quality scores across 7,558 US dialysis facilities.</p>
+
+  <p>
+    The most important factor by far is the <strong>Achievement Measure Ratio</strong> —
+    the raw readmission rate. The chart below shows the clear inverse relationship:
+    higher readmission rates always lead to lower scores.
+  </p>
+
+  <img src="images/plot2_ratio_vs_score.png" alt="Achievement ratio vs SRR score" />
+  <p class="caption">Figure 2 — Scatter plot of Achievement Measure Ratio vs SRR Score. As the ratio rises, the score falls.</p>
+
+  <p>
+    The machine learning model confirmed this — the Achievement Measure Ratio alone
+    accounts for <strong>82% of the model's predictive power</strong>, with state and
+    network geography making up the rest.
+  </p>
+
+  <img src="images/plot5_feature_importance.png" alt="Feature importance" />
+  <p class="caption">Figure 3 — Feature importance from the Random Forest model.</p>
+
+  <hr>
+
+  <h2>2. What Unusual Geographic Patterns Exist?</h2>
+  <p>
+    One of the most surprising findings is how much scores vary by state. Utah and Wyoming
+    consistently top the rankings, while Puerto Rico, Nevada, and Louisiana cluster at the
+    bottom. The gap between the best and worst states is nearly <strong>4 full quality
+    points</strong> — almost half the entire scale.
+  </p>
+
+  <img src="images/plot3_state_comparison.png" alt="Top and bottom states by average score" />
+  <p class="caption">Figure 4 — Top 10 and bottom 10 states by average SRR score.</p>
+
+  <p>
+    What makes this interesting is that Utah (avg 7.41) and Nevada (avg 3.57) are
+    neighboring states with similar Medicare populations. The gap likely reflects differences
+    in how care is coordinated and how dialysis chains are managed at a state level —
+    not just the patients themselves.
+  </p>
+
+  <hr>
+
+  <h2>3. How Accurate Is the Model?</h2>
+  <p>
+    I trained a <strong>Random Forest Regressor</strong> on 80% of the data and tested
+    it on the remaining 20%. The model predicts a facility's SRR score (0–10) given its
+    readmission rate, state, and network.
+  </p>
+  <p>
+    Results on the test set:
+  </p>
+  <ul>
+    <li><strong>R² = 0.85</strong> — the model explains 85% of the variance in scores</li>
+    <li><strong>RMSE = 1.4 points</strong> — average error on the 0–10 scale</li>
+    <li><strong>MAE = 1.1 points</strong> — mean absolute error</li>
+  </ul>
+
+  <img src="images/plot4_actual_vs_predicted.png" alt="Actual vs predicted scores" />
+  <p class="caption">Figure 5 — Actual vs predicted SRR scores. Points near the red line are accurate predictions.</p>
+
+  <p>
+    I also ran a <strong>fairness check using Aequitas</strong> across the 18 ESRD Networks
+    to see whether the model performs equally well everywhere. The model itself is fair —
+    its accuracy is consistent across networks. But the underlying data shows real performance
+    gaps, with Networks 7 and 14 averaging 1.5–2 points below Networks 1 and 17.
+  </p>
+
+  <img src="images/plot6_fairness_by_network.png" alt="Average score by network" />
+  <p class="caption">Figure 6 — Average SRR score by ESRD Network. The red dashed line is the national mean.</p>
+
+  <hr>
+
+  <h2>4. What Happens When a Facility Improves?</h2>
+  <p>
+    A dialysis center currently has an SRR ratio of 38 — well above the national average
+    of 26.5 — giving it a predicted score of just <strong>1.2 out of 10</strong>. After
+    implementing a care-coordination program (better discharge planning, nurse follow-up
+    calls, medication checks), its ratio drops to 24. What does the model predict?
+  </p>
+
+  <img src="images/plot7_predictive_scenario.png" alt="Predictive scenario" />
+  <p class="caption">Figure 7 — Predicted scores for different scenarios. The red dashed line is the penalty threshold (5).</p>
+
+  <p>
+    The model predicts the facility's score rises from <strong>1.2 to 5.8 out of 10</strong>
+    — a jump of +4.6 points. That moves it from the bottom 15% of all facilities to
+    above the national average, clearing the Medicare penalty threshold. This shows
+    that readmission-reduction programs have a real, measurable impact on quality scores.
+  </p>
+
+  <hr>
+
+  <h2>What This Tells Us</h2>
+  <p>
+    Dialysis quality in the US is highly predictable once you know a facility's readmission
+    rate. But geography adds a layer of complexity that numbers alone can't explain.
+    The fairness analysis shows the problem isn't in the model — it's in the real structural
+    differences in how care is delivered across states and networks. Solving this will
+    require more than better measurement; it will require targeted investment in the regions
+    that are falling furthest behind.
+  </p>
+
+  <hr>
+  <p style="font-size:0.85rem; color:#777;">
+    Data: <a href="https://data.cms.gov/provider-data/dataset/srr">CMS ESRD QIP – Standardized Readmission Ratio, Payment Year 2026</a> &nbsp;·&nbsp;
+    Code: <a href="https://github.com/Tamim-Alossimi-0/esrd-qip-analysis">github.com/Tamim-Alossimi-0/esrd-qip-analysis</a>
+  </p>
+
+</body>
+</html>
